@@ -1,0 +1,11 @@
+method,h_percent,avg_delay_ms,route_changes_per_step
+smooth,0,95.7,3.84
+smooth,5,89.1,3.27
+smooth,10,79.5,2.7
+smooth,20,61.7,1.76
+smooth,30,61.8,1.31
+whatif,0,14.2,0.34
+whatif,5,14.1,0.17
+whatif,10,13.5,0.07
+whatif,20,12.8,0.03
+whatif,30,13.4,0.02

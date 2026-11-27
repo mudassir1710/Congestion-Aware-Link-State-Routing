@@ -70,15 +70,18 @@ def whatif_update(G, demands, routes, smooth, h, rng):
 
 
 def simulate(G, base_demands, scale, steps=50, method="static",
-             alpha=0.3, h=0.10, seed=0):
+             alpha=0.3, h=0.10, seed=0, noise=0.0):
     """Run the network for `steps` time steps. Returns one result dict per step.
     method: 'static' (A), 'naive' (B), 'smooth' (C1), 'whatif' (C2)."""
     rng = random.Random(seed)
-    demands = [(s, d, r * scale) for s, d, r in base_demands]
+    base = [(s, d, r * scale) for s, d, r in base_demands]
+    demands = base
     routes = static_routes(G, demands)       # everyone starts on the static routes
     smooth = None
     history = []
     for t in range(steps):
+        if noise > 0:                        # traffic fluctuates a little every step
+            demands = [(s, d, r * rng.uniform(1 - noise, 1 + noise)) for s, d, r in base]
         util = utilization(G, compute_loads(G, demands, routes))
         m = evaluate(G, demands, routes, util)       # measure this step
         # smoothed utilization: new = alpha * now + (1 - alpha) * old
