@@ -7,7 +7,7 @@ When many flows leave a busy link at once, they can overload the same detour and
 
 The Python simulator compares nine routing rules on matched synthetic workloads. At twice the base demand with ±30% fluctuations, fixed C2 reduced mean **estimated delay** from 131.99 ms to 58.94 ms relative to static routing. A simpler variant performed better in the ablation study.
 
-[Quick demonstration](#live-demonstration) · [Results](#main-results) · [Experiment design](docs/EXPERIMENTS.md) · [Technical guide](docs/TECHNICAL_GUIDE.md) · [Reproduction guide](docs/REPRODUCIBILITY.md)
+[RouteFlow web simulator](#routeflow-web-simulator) · [Quick demonstration](#live-demonstration) · [Results](#main-results) · [Experiment design](docs/EXPERIMENTS.md) · [Technical guide](docs/TECHNICAL_GUIDE.md) · [Reproduction guide](docs/REPRODUCIBILITY.md)
 
 ## Routing methods
 
@@ -24,6 +24,46 @@ Dynamic routing uses link weight `delay / (1 - min(utilization, 0.95))`. The fix
 
 The [ablation design](configs/README.md) includes **E** (EMA only), **H** (margin only), **S** (sequential C1 without projection), **P** (parallel C1 with projection) and **W** (sequential projection without EMA or margin). B, E and W adopt Dijkstra's tie choice. Methods with a margin retain equal-cost incumbents.
 
+## RouteFlow web simulator
+
+RouteFlow compares A, B, C1, C2 and W on the same seeded traffic. The [FastAPI backend](backend/) calls the original routing functions and returns per-step paths, link loads and metrics. The [Vite frontend](frontend/) displays one live workload. The **Research** tab shows archived ten-seed E02 results. Running the web simulator does not write to `results/`.
+
+### Run locally
+
+Use Python 3.12 or a compatible interpreter and Node.js 22.12 or newer. Open two PowerShell terminals in the repository root. Keep the web environment separate from the study environment.
+
+**Terminal 1** runs the API. Create the environment and install dependencies on first use. The tests include a comparison against the original simulator.
+
+```powershell
+py -3.12 -m venv .venv-web
+$webpy = '.\.venv-web\Scripts\python.exe'
+& $webpy -m pip install -r backend/requirements.txt httpx
+& $webpy -B -m unittest backend.test_trace -v
+& $webpy -B -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+**Terminal 2** runs the frontend. Leave `VITE_API_URL` unset locally so Vite proxies API requests to port 8000.
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open [RouteFlow](http://127.0.0.1:5173) and check [API health](http://127.0.0.1:8000/health). To check the production build, run `npm run build` in `frontend/`. Stop each server with Ctrl+C.
+
+1. Start with **Reference network**, seed 101, 2× demand and ±30% noise. Compare A and C2, advance to step 2 and inspect F3 to see the paths diverge.
+2. Hover over a link to check load, capacity and base delay. Use **Play**, the timeline and the method selectors to compare changes. After editing traffic or advanced settings, click **Run simulation**.
+3. Choose **Unavoidable bottleneck** at 1× demand and zero noise. All five methods should show 100% overloaded link-time, 200 ms estimated delay and zero route changes.
+
+### Deploy RouteFlow
+
+1. On Railway, connect this repository's `main` branch at the repository root. The [Dockerfile](Dockerfile) starts Uvicorn on Railway's `PORT`. [railway.json](railway.json) sets the health check to `/health`. Generate a public HTTPS domain and check that `/health` returns `"status": "ok"`.
+2. On Vercel, import the same branch with root directory `frontend` and framework Vite. [vercel.json](frontend/vercel.json) builds with `npm run build` and serves `dist`. Set production `VITE_API_URL` to the Railway HTTPS origin without `/api`. Deploy again after changing this build-time value. Values prefixed with `VITE_` are public.
+3. Set Railway's `FRONTEND_ORIGIN` to the exact Vercel production origin, including `https://` and no path. Apply the changes and redeploy the API. Reopen the production frontend and repeat both checks above. If **API error** appears, verify the two origins and the health endpoint, then choose **Retry**.
+
+The API accepts bounded requests and has no authentication or rate limiter. Review hosting limits before sharing the demo. No database is required.
+
 ## Quick start for the demo
 
 In PowerShell, open the project folder and use Python 3.12 with the following commands. This setup covers the tests and live demos. The original study environment is documented below.
@@ -32,7 +72,7 @@ In PowerShell, open the project folder and use Python 3.12 with the following co
 python -m venv .venv
 $py = '.\.venv\Scripts\python.exe'
 & $py -m pip install networkx==3.7 matplotlib==3.10.8 numpy==2.3.5 pillow==13.0.0
-& $py -B -m unittest discover
+& $py -B -m unittest discover -s tests
 & $py -B presentation/demo/live_demo.py
 ```
 
