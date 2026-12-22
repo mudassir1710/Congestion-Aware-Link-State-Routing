@@ -1,0 +1,61 @@
+{
+  "utc": "2026-12-21T17:56:10.790985+00:00",
+  "tuning": "tuning_grid_20261221T175505Z_707b3bdcea0f4b2796ddabdb2beff329",
+  "manifest_sha256": "0cf2b39fce976f6e382be21389164b6b86937aa4928565e6129b7331060fc7fd",
+  "selected_sha256": "8e6d542673250ec91a6c81b0555308eaa64850d95aecab7ede2e8fa204d5c3a0",
+  "scores_sha256": "f3718b25a1feb6c89c2f65ad317235bd114b8b28ebfbce8bca3c89fc22864643",
+  "ranks_sha256": "9aef6d9fa71eb5977ff106b31f52405137dfc87f8207d2b0f564a7ec1c9b9487",
+  "selection_code_sha256": "bc4272b1a508b7dd6095a53cc946d64bf2c894649328c835075c2f5880213c44",
+  "formula": "mean over 30 workloads of sum(weight * (joint midrank - 1) / 49)",
+  "weights": {
+    "congested_link_time_pct": 0.3,
+    "overloaded_link_time_pct": 0.2,
+    "mean_delay_ms": 0.3,
+    "changes_per_flow_step": 0.2
+  },
+  "tie_order": [
+    "overloaded_link_time_pct",
+    "mean_delay_ms",
+    "changes_per_flow_step",
+    "h",
+    "alpha"
+  ],
+  "winners": {
+    "C1": {
+      "tied_at_minimum": 1,
+      "candidates": [
+        {
+          "method": "C1",
+          "alpha": 0.1,
+          "h": 0.3,
+          "workloads": 30,
+          "points": 12501,
+          "mean_J": 0.42520408163265305,
+          "congested_link_time_pct": 10.357777777777779,
+          "overloaded_link_time_pct": 6.062222222222222,
+          "mean_delay_ms": 80.11669957053623,
+          "changes_per_flow_step": 0.08245833333333333,
+          "position": 1
+        }
+      ]
+    },
+    "C2": {
+      "tied_at_minimum": 1,
+      "candidates": [
+        {
+          "method": "C2",
+          "alpha": 1.0,
+          "h": 0.2,
+          "workloads": 30,
+          "points": 3388,
+          "mean_J": 0.11523809523809524,
+          "congested_link_time_pct": 5.857777777777779,
+          "overloaded_link_time_pct": 2.4111111111111114,
+          "mean_delay_ms": 33.17990211004271,
+          "changes_per_flow_step": 0.011041666666666667,
+          "position": 1
+        }
+      ]
+    }
+  }
+}

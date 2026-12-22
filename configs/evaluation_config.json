@@ -1,0 +1,104 @@
+{
+  "mode": "evaluation",
+  "output": "results/corrected",
+  "steps": 100,
+  "methods": {
+    "A": { "name": "static", "features": [] },
+    "B": { "name": "naive", "features": [] },
+    "E": { "name": "ema_only", "features": ["ema"] },
+    "H": { "name": "hysteresis_only", "features": ["hysteresis"] },
+    "C1": { "name": "smooth", "features": ["ema", "hysteresis"] },
+    "S": { "name": "sequential_smooth", "features": ["ema", "hysteresis", "sequential"] },
+    "P": { "name": "parallel_projection", "features": ["ema", "hysteresis", "projection"] },
+    "W": { "name": "sequential_projection", "features": ["sequential", "projection"] },
+    "C2": { "name": "whatif", "features": ["ema", "hysteresis", "sequential", "projection"] }
+  },
+  "defaults": {
+    "topology": "fixed10",
+    "scale": 2,
+    "noise": 0.3,
+    "alpha": 0.3,
+    "h": 0.1,
+    "update_interval": 1
+  },
+  "streams": [
+    { "base_seed": 101, "noise_seed": 1101, "order_seed": 2101 },
+    { "base_seed": 102, "noise_seed": 1102, "order_seed": 2102 },
+    { "base_seed": 103, "noise_seed": 1103, "order_seed": 2103 },
+    { "base_seed": 104, "noise_seed": 1104, "order_seed": 2104 },
+    { "base_seed": 105, "noise_seed": 1105, "order_seed": 2105 },
+    { "base_seed": 106, "noise_seed": 1106, "order_seed": 2106 },
+    { "base_seed": 107, "noise_seed": 1107, "order_seed": 2107 },
+    { "base_seed": 108, "noise_seed": 1108, "order_seed": 2108 },
+    { "base_seed": 109, "noise_seed": 1109, "order_seed": 2109 },
+    { "base_seed": 110, "noise_seed": 1110, "order_seed": 2110 }
+  ],
+  "topologies": {
+    "fixed10": { "kind": "fixed", "routers": 10, "flows": 8, "topology_seeds": [null] },
+    "bridge": { "kind": "bridge", "routers": 2, "flows": 2, "topology_seeds": [null] },
+    "ws10": { "kind": "generated", "routers": 10, "flows": 8, "topology_seeds": [3101, 3102, 3103] },
+    "ws20": { "kind": "generated", "routers": 20, "flows": 16, "topology_seeds": [3101, 3102, 3103] },
+    "ws30": { "kind": "generated", "routers": 30, "flows": 24, "topology_seeds": [3101, 3102, 3103] }
+  },
+  "hotspot": {
+    "start": 30,
+    "end": 60,
+    "factor": 3,
+    "affected": 3,
+    "target_pct": 10,
+    "target_window": 2,
+    "recovery_margin": 0.1,
+    "recovery_window": 2
+  },
+  "experiments": {
+    "E01": {
+      "methods": ["A", "B", "C1", "C2"],
+      "scale": [0.5, 1, 1.5, 2, 2.5, 3],
+      "noise": [0]
+    },
+    "E02": {
+      "methods": ["A", "B", "C1", "C2"],
+      "scale": [0.5, 1, 1.5, 2, 2.5, 3],
+      "noise": [0.3, 0.1]
+    },
+    "E03": {
+      "methods": ["A", "B", "E", "H", "C1", "S", "P", "W", "C2"],
+      "scale": [1.5, 2, 3],
+      "noise": [0, 0.3]
+    },
+    "E04": {
+      "methods": ["C1", "C2"],
+      "alpha": [0.1, 0.3, 0.5, 0.7, 1]
+    },
+    "E05": {
+      "methods": ["C1", "C2"],
+      "h": [0, 0.05, 0.1, 0.2, 0.3]
+    },
+    "E06": {
+      "methods": ["B", "C1", "C2"],
+      "update_interval": [1, 2, 5, 10]
+    },
+    "E07": {
+      "methods": ["A", "B", "C1", "C2"],
+      "scale": [1.5],
+      "surge": ["random", "localized"]
+    },
+    "E08": {
+      "methods": ["A", "B", "C1", "C2"],
+      "topology": ["fixed10", "ws10", "ws20", "ws30"],
+      "scale": [1]
+    },
+    "E09": {
+      "methods": ["A", "B", "C1", "C2"],
+      "topology": ["bridge"],
+      "noise": [0],
+      "scale": [1]
+    }
+  },
+  "secondary": {
+    "experiment": "E02",
+    "methods": ["C1", "C2"],
+    "alpha": [0.1, 0.3, 0.5, 0.7, 1],
+    "h": [0, 0.05, 0.1, 0.2, 0.3]
+  }
+}

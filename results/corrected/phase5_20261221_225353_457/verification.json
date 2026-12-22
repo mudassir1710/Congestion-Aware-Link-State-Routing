@@ -1,0 +1,66 @@
+{
+  "tuning": {
+    "T01": {
+      "runs": 1500,
+      "steps": 150000,
+      "workloads": 30
+    }
+  },
+  "primary": {
+    "E01": {
+      "runs": 240,
+      "steps": 24000,
+      "workloads": 60
+    },
+    "E02": {
+      "runs": 480,
+      "steps": 48000,
+      "workloads": 120
+    },
+    "E03": {
+      "runs": 540,
+      "steps": 54000,
+      "workloads": 60
+    },
+    "E04": {
+      "runs": 100,
+      "steps": 10000,
+      "workloads": 10
+    },
+    "E05": {
+      "runs": 100,
+      "steps": 10000,
+      "workloads": 10
+    },
+    "E06": {
+      "runs": 120,
+      "steps": 12000,
+      "workloads": 10
+    },
+    "E07": {
+      "runs": 80,
+      "steps": 8000,
+      "workloads": 20
+    },
+    "E08": {
+      "runs": 400,
+      "steps": 40000,
+      "workloads": 100
+    },
+    "E09": {
+      "runs": 40,
+      "steps": 4000,
+      "workloads": 10
+    }
+  },
+  "secondary": {
+    "E02": {
+      "runs": 240,
+      "steps": 24000,
+      "workloads": 120
+    }
+  },
+  "overlap": 0,
+  "paired_secondary": 120,
+  "verified_utc": "2026-12-21T18:01:20.818482+00:00"
+}

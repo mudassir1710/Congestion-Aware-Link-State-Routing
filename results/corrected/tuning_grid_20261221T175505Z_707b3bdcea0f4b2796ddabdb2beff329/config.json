@@ -1,0 +1,152 @@
+{
+  "mode": "tuning",
+  "output": "results/corrected",
+  "steps": 100,
+  "methods": {
+    "A": {
+      "name": "static",
+      "features": []
+    },
+    "B": {
+      "name": "naive",
+      "features": []
+    },
+    "E": {
+      "name": "ema_only",
+      "features": [
+        "ema"
+      ]
+    },
+    "H": {
+      "name": "hysteresis_only",
+      "features": [
+        "hysteresis"
+      ]
+    },
+    "C1": {
+      "name": "smooth",
+      "features": [
+        "ema",
+        "hysteresis"
+      ]
+    },
+    "S": {
+      "name": "sequential_smooth",
+      "features": [
+        "ema",
+        "hysteresis",
+        "sequential"
+      ]
+    },
+    "P": {
+      "name": "parallel_projection",
+      "features": [
+        "ema",
+        "hysteresis",
+        "projection"
+      ]
+    },
+    "W": {
+      "name": "sequential_projection",
+      "features": [
+        "sequential",
+        "projection"
+      ]
+    },
+    "C2": {
+      "name": "whatif",
+      "features": [
+        "ema",
+        "hysteresis",
+        "sequential",
+        "projection"
+      ]
+    }
+  },
+  "defaults": {
+    "topology": "fixed10",
+    "scale": 2,
+    "noise": 0.3,
+    "alpha": 0.3,
+    "h": 0.1,
+    "update_interval": 1
+  },
+  "streams": [
+    {
+      "base_seed": 1,
+      "noise_seed": 1001,
+      "order_seed": 2001
+    },
+    {
+      "base_seed": 2,
+      "noise_seed": 1002,
+      "order_seed": 2002
+    },
+    {
+      "base_seed": 3,
+      "noise_seed": 1003,
+      "order_seed": 2003
+    },
+    {
+      "base_seed": 4,
+      "noise_seed": 1004,
+      "order_seed": 2004
+    },
+    {
+      "base_seed": 5,
+      "noise_seed": 1005,
+      "order_seed": 2005
+    }
+  ],
+  "topologies": {
+    "fixed10": {
+      "kind": "fixed",
+      "routers": 10,
+      "flows": 8,
+      "topology_seeds": [
+        null
+      ]
+    }
+  },
+  "hotspot": {
+    "start": 30,
+    "end": 60,
+    "factor": 3,
+    "affected": 3,
+    "target_pct": 10,
+    "target_window": 2,
+    "recovery_margin": 0.1,
+    "recovery_window": 2
+  },
+  "experiments": {
+    "T01": {
+      "methods": [
+        "C1",
+        "C2"
+      ],
+      "scale": [
+        1.5,
+        2,
+        3
+      ],
+      "noise": [
+        0,
+        0.3
+      ],
+      "alpha": [
+        0.1,
+        0.3,
+        0.5,
+        0.7,
+        1
+      ],
+      "h": [
+        0,
+        0.05,
+        0.1,
+        0.2,
+        0.3
+      ]
+    }
+  }
+}

@@ -1,5 +1,7 @@
-import os
 import csv
+from experiment_output import configure_output
+
+output, show = configure_output("hysteresis_sweep.csv", "hysteresis_sweep.png")
 import matplotlib.pyplot as plt
 from topology import build_topology
 from traffic import generate_demands
@@ -40,8 +42,7 @@ print("method | h (%) | delay (ms) | route changes/step")
 for r in rows:
     print(f"{r[0]:6} | {r[1]:5} | {r[2]:10} | {r[3]}")
 
-os.makedirs("results", exist_ok=True)
-with open("results/hysteresis_sweep.csv", "w", newline="") as f:
+with (output / "hysteresis_sweep.csv").open("x", newline="") as f:
     w = csv.writer(f)
     w.writerow(["method", "h_percent", "avg_delay_ms", "route_changes_per_step"])
     w.writerows(rows)
@@ -64,6 +65,9 @@ ax[1].set_title("Route changes vs hysteresis")
 ax[1].legend()
 ax[1].grid(True)
 plt.tight_layout()
-plt.savefig("results/hysteresis_sweep.png", dpi=150)
-print("Saved results/hysteresis_sweep.csv and results/hysteresis_sweep.png")
-plt.show()
+with (output / "hysteresis_sweep.png").open("xb") as figure:
+    plt.savefig(figure, format="png", dpi=150)
+print(f"Saved hysteresis_sweep.csv and hysteresis_sweep.png in {output}")
+if show:
+    plt.show()
+plt.close()

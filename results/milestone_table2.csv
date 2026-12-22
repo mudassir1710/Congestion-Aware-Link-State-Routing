@@ -1,0 +1,5 @@
+method,delay_mean,delay_std,maxutil_mean,maxutil_std,congested_mean,congested_std,changes_mean,changes_std
+static,43.93,45.72,92.36,16.45,0.8,0.45,0,0.0
+naive,169.98,105.3,149.66,27.91,2.37,1.24,5.4,1.52
+smooth,71.61,54.18,108.74,28.95,1.26,0.86,2.6,1.31
+whatif,10.59,3.17,71.3,5.89,0.02,0.01,0.03,0.03

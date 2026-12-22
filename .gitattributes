@@ -1,0 +1,19 @@
+# Keep project documentation consistent on Windows and Unix.
+/.gitattributes text eol=lf
+/.gitignore text eol=lf
+/README.md text eol=lf
+/requirements.txt text eol=lf
+/configs/*.md text eol=lf
+/docs/*.md text eol=lf
+
+# Verifiers hash the original bytes, including each file's line endings.
+*.py -text
+/configs/*.json -text
+/results/** -text
+
+# Avoid textual diffs for binary assets.
+*.png binary
+*.pdf binary
+*.pptx binary
+*.zip binary
+*.mp4 binary

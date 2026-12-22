@@ -1,1 +1,49 @@
+# Python environments, bytecode and build output
 __pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.paper/
+build/
+dist/
+
+# Tests and static analysis
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local editors, credentials and temporary files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+*.tmp
+*.bak
+~$*
+
+# Generated campaigns and rebuilds. Keep the four reference directories.
+/results/corrected/*
+!/results/corrected/tuning_grid_20261221T175505Z_707b3bdcea0f4b2796ddabdb2beff329/
+!/results/corrected/evaluation_primary_20261221T175619Z_20967c2ad0a8453383fc42a6eaff5ead/
+!/results/corrected/evaluation_secondary_20261221T175902Z_a084ec630a1742f4929c7c497c5f2e1e/
+!/results/corrected/phase5_20261221_225353_457/
+
+# Live runs are local. Only these three saved examples are published.
+/results/demo/*
+!/results/demo/E02_20261221T185143Z_0b792b0019/
+!/results/demo/E09_20261221T185145Z_0c323530ce/
+/results/demo/*/*
+!/results/demo/E02_20261221T185143Z_0b792b0019/comparison.png
+!/results/demo/E02_20261221T185143Z_0b792b0019/summary.csv
+!/results/demo/E09_20261221T185145Z_0c323530ce/comparison.png

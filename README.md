@@ -1,197 +1,165 @@
 # Congestion-Aware Link-State Routing
+## Dijkstra with Smoothed Dynamic Link Weights and Hysteresis
 
-**Course:** EE-353 Computer Networks, NUST SEECS  
-**Author:** Mudassir Azam (CMS 542023, Section BESE-16B), Individual Project  
+Mudassir Azam · BESE-16B · CMS 542023 · EE-353 Computer Networks · NUST SEECS
 
-## Project Overview
+When many flows leave a busy link at once, they can overload the same detour and then switch back. This project asks whether a routing decision improves when it accounts for the traffic a move would add and lets later flows see earlier moves.
 
-Standard link-state routing protocols (such as OSPF with static link weights) compute shortest paths using fixed link delays and ignore live traffic loads. Under uneven or heavy demand, popular links saturate past 100% utilization while alternate paths remain underused. Conversely, naive dynamic routing—where all flows simultaneously switch to whichever path looks cheapest at the current instant—triggers synchronized **route flapping**, oscillating traffic back and forth and increasing end-to-end delay.
+The Python simulator compares nine routing rules on matched synthetic workloads. At twice the base demand with ±30% fluctuations, fixed C2 reduced mean **estimated delay** from 131.99 ms to 58.94 ms relative to static routing. A simpler variant performed better in the ablation study.
 
-This project simulates multi-router networks in Python and evaluates four routing strategies across steady loads, ±30% step-by-step traffic noise, sudden localized traffic hotspots, and larger network topologies:
+[Quick demonstration](#live-demonstration) · [Results](#main-results) · [Experiment design](docs/EXPERIMENTS.md) · [Technical guide](docs/TECHNICAL_GUIDE.md) · [Reproduction guide](docs/REPRODUCIBILITY.md)
 
-- **Method A (`static`):** Static Dijkstra shortest-path routing using fixed propagation delays (`0.00` route changes/step).
-- **Method B (`naive`):** Naive dynamic link-state routing where every flow simultaneously recomputes Dijkstra's shortest path each step from live link utilization (`delay / (1 - min(u, 0.95))`).
-- **Method C1 (`smooth`):** Adds Exponential Moving Average (EMA) utilization smoothing (`smooth = alpha * util + (1 - alpha) * smooth`) and a **hysteresis margin** `h`, switching paths only when `new_cost < (1 - h) * old_cost`.
-- **Method C2 (`whatif` — Proposed Method):** Combines EMA smoothing and hysteresis with a sequential **"what-if" self-load check**. Flows are evaluated one by one in shuffled order; each flow subtracts its own load from its current path and adds its own load onto candidate links before evaluating path cost, updating the shared utilization view immediately if it switches.
+## Routing methods
 
----
+Every flow starts on a minimum propagation-delay path. At each step the simulator measures the current assignment before choosing paths for the next step. Each undirected link shares capacity across both directions.
 
-## 1. Required Software & Dependencies
+| Rule | How it selects a route |
+|---|---|
+| A · Static | Runs Dijkstra once with fixed propagation delays and keeps those routes. |
+| B · Naive dynamic | Recalculates costs from instantaneous utilization. All flows choose from the same snapshot. |
+| C1 · Smoothed | Applies an exponential moving average (EMA) to measured utilization. Hysteresis keeps the incumbent unless the candidate reduces cost by more than 10%. |
+| C2 · Sequential projection | Evaluates the load if the selected flow used each candidate link, counting the flow once. After an accepted move it updates working loads for the next flow. Historical EMA stays fixed during the round. |
 
-- **Python:** 3.11 or newer
-- **Third-Party Libraries:** `networkx`, `matplotlib`
+Dynamic routing uses link weight `delay / (1 - min(utilization, 0.95))`. The fixed settings use α = 0.3 for the newest observation, margin h = 0.10 and update interval K = 1. Sequential methods use a seeded shuffle independent of traffic noise.
 
----
+The [ablation design](configs/README.md) includes **E** (EMA only), **H** (margin only), **S** (sequential C1 without projection), **P** (parallel C1 with projection) and **W** (sequential projection without EMA or margin). B, E and W adopt Dijkstra's tie choice. Methods with a margin retain equal-cost incumbents.
 
-## 2. Installation & Setup Procedure
+## Quick start for the demo
 
-1. Clone the repository and enter the project directory:
-   ```bash
-   git clone [https://github.com/mudassir1710/Congestion-Aware-Link-State-Routing.git](https://github.com/mudassir1710/Congestion-Aware-Link-State-Routing.git)
-   cd Congestion-Aware-Link-State-Routing
-   ```
+In PowerShell, open the project folder and use Python 3.12 with the following commands. This setup covers the tests and live demos. The original study environment is documented below.
 
-2. Install the required Python packages:
-   ```bash
-   pip install networkx matplotlib
-   ```
-
-3. Verify the installation:
-   ```bash
-   python -c "import networkx, matplotlib; print('All good')"
-   ```
-
----
-
-## 3. Dataset / Input Requirements
-
-No external dataset or input file is required. Both network topologies and all traffic demand matrices are procedurally generated by the simulation code using fixed integer random seeds (`1` to `10`), ensuring completely deterministic and reproducible experiments.
-
----
-
-## 4. Repository Structure
-
-| File / Folder | Role |
-| :--- | :--- |
-| **Core Simulation Engine** | |
-| `topology.py` | Builds the 10-router, 15-link base network (`50` or `100` Mbps capacity, `2–4` ms delay) and the 20-router, 40-link Watts-Strogatz scalability network |
-| `traffic.py` | Generates repeatable `(source, destination, rate_Mbps)` traffic flows from a random seed |
-| `routing.py` | Implements Method A (`static_routes`), link load aggregation (`compute_loads`), and link utilization |
-| `metrics.py` | Implements the nonlinear queueing delay model (`delay + 2.0 * u / (1 - u)`) and evaluates rate-weighted average delay, max utilization, and congested link count (`u > 80%`) |
-| `simulate.py` | Discrete-time network simulator implementing Methods A (`static`), B (`naive`), C1 (`smooth`), and C2 (`whatif`) with traffic noise and hotspot injection |
-| **Baseline & Milestone Scripts** | |
-| `test_graph.py` | Initial sanity check verifying Dijkstra shortest-path routing on a 5-node test graph |
-| `run_static.py` | Single-seed (`seed=1`) static snapshot printing flow demands and the top 5 most loaded links |
-| `run_load_sweep.py` | Single-seed static load sweep across traffic multipliers `0.5x` to `3.0x` |
-| `run_experiments.py` | 5-seed static baseline sweep; saves `results/static_baseline.csv` and `results/static_baseline.png` |
-| `run_method_b.py` | Compares Method A (`static`) vs. Method B (`naive`) across 5 seeds and 5 load scales |
-| `run_method_c.py` | Compares Methods A, B, C1, and C2 under steady traffic (`alpha=0.3`, `h=0.10`) |
-| `run_milestone_tables.py` | Computes `mean ± std` summary tables; saves `results/milestone_table1.csv` and `results/milestone_table2.csv` |
-| **Final Evaluation & Stress Tests** | |
-| `run_hysteresis.py` | Sweeps hysteresis margins `h` in `{0%, 5%, 10%, 20%, 30%}` at `2x` load with `±30%` noise; saves `results/hysteresis_sweep.csv` and `results/hysteresis_sweep.png` |
-| `run_hotspot.py` | Tests a 60-step timeline (`1.5x` load) where 3 flows triple their rate during steps `20–39`; saves `results/hotspot.csv` and `results/hotspot.png` |
-| `run_large_topology.py` | Tests scalability on the 20-router, 40-link topology with 16 flows across 10 seeds; saves `results/large_topology.csv` and `results/large_topology.png` |
-| `run_final_sweep.py` | Main 10-seed benchmark comparing all 4 methods across `1x` to `3x` load (`h = 0.20`, `noise = 0.3`); saves `results/final_sweep.csv` and `results/final_sweep.png` |
-| `results/` | Directory storing all generated `.csv` result tables and `.png` comparison figures |
-
----
-
-## 5. How to Run the Project
-
-Run all commands from the root repository folder:
-
-```bash
-# 1. Inspect the 10-router network topology and baseline shortest path
-python topology.py
-
-# 2. Generate the static Dijkstra baseline (CSV + plot)
-python run_experiments.py
-
-# 3. Run the hysteresis parameter tuning sweep (h = 0% to 30%)
-python run_hysteresis.py
-
-# 4. Run the sudden traffic hotspot stress test (steps 20-39 surge)
-python run_hotspot.py
-
-# 5. Run the 20-router, 40-link large-topology scalability test
-python run_large_topology.py
-
-# 6. Run the main 10-seed benchmark comparing Methods A, B, C1, and C2
-python run_final_sweep.py
+```powershell
+python -m venv .venv
+$py = '.\.venv\Scripts\python.exe'
+& $py -m pip install networkx==3.7 matplotlib==3.10.8 numpy==2.3.5 pillow==13.0.0
+& $py -B -m unittest discover
+& $py -B presentation/demo/live_demo.py
 ```
 
-> **Note:** Scripts that generate charts call `plt.show()` at the end. Close each popup figure window so the script finishes exiting cleanly.
+Look for MATCH and open the printed chart path. For the single-link control, add `--family E09` to the final command.
 
----
+## Requirements and installation
 
-## 6. Important Commands & Configuration Options
+The tested environment uses 64-bit Python 3.15.2 on Windows 11 and PowerShell. [requirements.txt](requirements.txt) pins 12 packages including NetworkX 3.7, Matplotlib 3.11.2, NumPy 2.5.5 and Pillow 13.0.0. Installation requires internet access or a compatible wheel cache. Simulations, verification and demonstrations run offline.
 
-You can customize network parameters and algorithm hyperparameters directly at the top of the corresponding Python modules:
+Open PowerShell in the project root containing `run_campaign.py`. Use a short writable path. Create the environment once in a clean copy. If a compatible environment already exists, skip creation and installation.
 
-| Parameter / Option | Default Value | Location | Description |
-| :--- | :--- | :--- | :--- |
-| `SEEDS` | `[1..10]` (or `[1..5]`) | `run_*.py` | Random seeds controlling generated traffic demands and flow shuffle order |
-| `SCALES` | `[1, 1.5, 2, 2.5, 3]` | `run_final_sweep.py` | Traffic load multipliers applied to base flow rates |
-| `STEPS` | `50` (or `60` in hotspot) | `run_*.py`, `simulate.py` | Number of discrete simulation time steps per run |
-| `NOISE` | `0.3` (`±30%`) | `run_*.py`, `simulate.py` | Step-by-step random traffic fluctuation range |
-| `ALPHA` | `0.3` | `simulate.py`, `run_hysteresis.py` | EMA smoothing factor (`0 < alpha <= 1`; smaller = smoother history) |
-| `H` / `H_VALUES` | `0.20` (`20%`) | `run_final_sweep.py`, `run_hysteresis.py` | Minimum fractional cost improvement required before switching paths |
-| `HOTSPOT` | `(20, 40, 3, 3)` | `run_hotspot.py` | `(start_step, end_step, rate_multiplier, num_affected_flows)` |
-| `UTIL_CAP` | `0.95` | `simulate.py` | Utilization cap inside dynamic link cost `delay / (1 - min(u, UTIL_CAP))` |
-| `SERVICE_MS` | `2.0` ms | `metrics.py` | Queueing delay scaling factor in `delay + SERVICE_MS * u / (1 - u)` |
-| `CONGESTED` | `0.80` (`80%`) | `metrics.py` | Utilization threshold above which a link is counted as congested |
-| `build_large_topology` | `n=20, seed=7` | `topology.py` | Node count and seed for the connected Watts-Strogatz large graph |
-
----
-
-## 7. Expected Output
-
-### Topology Check (`python topology.py`)
-Prints the network dimensions and initial shortest path, then displays the labeled network graph:
-```text
-Routers: 10  Links: 15
-Cheapest path 0 -> 9: [0, 1, 3, 6, 9] delay: 9 ms
+```powershell
+$ErrorActionPreference = 'Stop'
+python -m venv .venv
+if ($LASTEXITCODE -ne 0) { throw 'Environment creation failed' }
+$py = '.\.venv\Scripts\python.exe'
+& $py -m pip install -r requirements.txt
+if ($LASTEXITCODE -ne 0) { throw 'Installation failed' }
+& $py -m pip check
+if ($LASTEXITCODE -ne 0) { throw 'Dependency check failed' }
 ```
 
-### Hysteresis Tuning (`python run_hysteresis.py` -> `results/hysteresis_sweep.csv` & `.png`)
-At `2x` load with `±30%` noise (static baseline delay = `45.2 ms`), increasing `h` from `0%` to `20%` stabilizes route switching, with `h = 20%` achieving minimum delay for both C1 and C2:
+Start each shell session with the following block. It prefers the local environment and otherwise uses Python on PATH. All commands below use the same interpreter.
 
-| Method | Hysteresis `h` | Avg Delay (ms) | Route Changes / Step |
-| :--- | :---: | :---: | :---: |
-| `smooth` (C1) | 0% | 95.7 | 3.84 |
-| `smooth` (C1) | 5% | 89.1 | 3.27 |
-| `smooth` (C1) | 10% | 79.5 | 2.70 |
-| `smooth` (C1) | **20%** | **61.7** | **1.76** |
-| `smooth` (C1) | 30% | 61.8 | 1.31 |
-| `whatif` (C2) | 0% | 14.2 | 0.34 |
-| `whatif` (C2) | 5% | 14.1 | 0.17 |
-| `whatif` (C2) | 10% | 13.5 | 0.07 |
-| `whatif` (C2) | **20%** | **12.8** | **0.03** |
-| `whatif` (C2) | 30% | 13.4 | 0.02 |
+```powershell
+$py = if (Test-Path '.\.venv\Scripts\python.exe') { '.\.venv\Scripts\python.exe' } else { 'python' }
+$env:PYTHONDONTWRITEBYTECODE = '1'
+$env:MPLBACKEND = 'Agg'
+& $py -B -c "import sys, networkx, matplotlib, numpy, PIL, simulate; print(sys.version.split()[0], networkx.__version__, matplotlib.__version__, numpy.__version__, PIL.__version__)"
+if ($LASTEXITCODE -ne 0) { throw 'Check the interpreter and installed packages' }
+```
 
-### Main 10-Seed Benchmark (`python run_final_sweep.py` -> `results/final_sweep.csv` & `.png`)
-At `2x` load (`10` seeds, `50` steps, `±30%` noise, `h = 20%`), Method C2 cuts average delay by **69%** vs. static routing and **91%** vs. naive dynamic routing while eliminating route flapping:
+Expected versions are `3.15.2 3.7 3.11.2 2.5.5 13.0.0`. Activation is optional. The Agg backend saves graphs without opening a window.
 
-| Scale | Method | Avg Delay (ms) | Max Util (%) | Congested Links | Route Changes / Step |
-| :---: | :--- | :---: | :---: | :---: | :---: |
-| 1.0 | `static` (A) | 7.2 | 51% | 0.00 | 0.00 |
-| 1.0 | `naive` (B) | 20.4 | 71% | 0.35 | 4.78 |
-| 1.0 | `smooth` (C1) | 7.1 | 48% | 0.00 | 0.12 |
-| 1.0 | `whatif` (C2) | 7.1 | 49% | 0.00 | 0.00 |
-| 1.5 | `static` (A) | 15.1 | 76% | 0.47 | 0.00 |
-| 1.5 | `naive` (B) | 112.2 | 116% | 1.66 | 5.92 |
-| 1.5 | `smooth` (C1) | 21.7 | 76% | 0.43 | 0.85 |
-| 1.5 | **`whatif` (C2)** | **9.2** | **63%** | **0.06** | **0.02** |
-| 2.0 | `static` (A) | 64.1 | 102% | 1.53 | 0.00 |
-| 2.0 | `naive` (B) | 223.2 | 163% | 3.20 | 6.58 |
-| 2.0 | `smooth` (C1) | 94.8 | 118% | 1.83 | 2.41 |
-| 2.0 | **`whatif` (C2)** | **19.8** | **80%** | **0.72** | **0.07** |
-| 2.5 | `static` (A) | 121.6 | 127% | 2.50 | 0.00 |
-| 2.5 | `naive` (B) | 315.3 | 219% | 4.30 | 6.65 |
-| 2.5 | `smooth` (C1) | 206.1 | 175% | 3.23 | 3.96 |
-| 2.5 | **`whatif` (C2)** | **64.6** | **97%** | **2.00** | **0.14** |
-| 3.0 | `static` (A) | 169.5 | 152% | 3.77 | 0.00 |
-| 3.0 | `naive` (B) | 393.0 | 280% | 5.55 | 7.25 |
-| 3.0 | `smooth` (C1) | 308.8 | 238% | 4.73 | 4.85 |
-| 3.0 | **`whatif` (C2)** | **112.4** | **120%** | **3.39** | **0.24** |
+## Live demonstration
 
-### Hotspot & Large-Topology Summary (`run_hotspot.py` & `run_large_topology.py`)
-- **Sudden Hotspot (`results/hotspot.csv`):** During the 3x flow surge (steps `20–39`), Method C2 holds mean delay to **`70.6 ms`** (peak `128.6 ms`), outperforming static (`117.8 ms`), C1 (`165.6 ms`), and naive dynamic (`237.0 ms`).
-- **20-Router Topology (`results/large_topology.csv`):** At `1.5x` load across `16` flows, Method C2 keeps mean delay at **`35.5 ms`** and max utilization at **`91%`** (`0.17` route changes/step), compared to `114.9 ms` (`158%` util) for static and `239.5 ms` (`212%` util, `14.09` changes/step) for naive dynamic routing.
+Run the matched E02 comparison and the single-link E09 control. Each command executes new simulations and checks non-timing run fields and all steps against the primary archive.
 
----
+```powershell
+& $py -B presentation/demo/live_demo.py
+if ($LASTEXITCODE -ne 0) { throw 'E02 failed' }
+& $py -B presentation/demo/live_demo.py --family E09
+if ($LASTEXITCODE -ne 0) { throw 'E09 failed' }
+```
 
-## 8. How to Reproduce All Experiments & Results
+Each command should print **MATCH** for 40 runs and 4,000 steps. Open the printed `comparison.png` and `summary.csv` paths in the new folder under `results/demo/`. The graph shows estimated delay on the left and overloaded link-time on the right. E02 also copies the saved topology diagram for reference. The comparison plot and table use the new measurements.
 
-1. Install Python 3.11+ and the required libraries (`pip install networkx matplotlib`).
-2. Leave all default seeds (`SEEDS = [1..5]` or `[1..10]`) and hyperparameters unchanged.
-3. Run the experiment scripts to regenerate every table and plot in `results/`:
-   ```bash
-   python run_experiments.py      # -> results/static_baseline.csv, static_baseline.png
-   python run_milestone_tables.py # -> results/milestone_table1.csv, milestone_table2.csv
-   python run_hysteresis.py       # -> results/hysteresis_sweep.csv, hysteresis_sweep.png
-   python run_hotspot.py          # -> results/hotspot.csv, hotspot.png
-   python run_large_topology.py   # -> results/large_topology.csv, large_topology.png
-   python run_final_sweep.py      # -> results/final_sweep.csv, final_sweep.png
-   ```
-4. Compare the newly written CSV files in `results/` against the tables in Section 7; because all random number generators are seeded explicitly, every run reproduces the exact same numbers.
+E09 offers an average of 151.85 Mbps to one 100 Mbps link. With no detour, every method shows 100% overloaded link-time, 51.85 Mbps mean excess, 200 ms capped estimated delay and zero route changes.
+
+Previously generated examples are available for offline inspection. See [E02 chart](results/demo/E02_20261221T185143Z_0b792b0019/comparison.png), [E02 table](results/demo/E02_20261221T185143Z_0b792b0019/summary.csv) and [E09 chart](results/demo/E09_20261221T185145Z_0c323530ce/comparison.png). A saved example does not verify a new run.
+
+## Tests and simulations
+
+```powershell
+& $py -B -m unittest discover -s tests -v
+if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+& $py -B run_campaign.py --config configs/smoke_config.json --family E09
+if ($LASTEXITCODE -ne 0) { throw 'Control failed' }
+& $py -B run_campaign.py --config configs/smoke_config.json
+if ($LASTEXITCODE -ne 0) { throw 'Smoke experiments failed' }
+```
+
+Expect 71 passing tests, four runs in the short control and 114 runs in the full smoke suite. Smoke runs use 12 steps. The runner creates a unique directory under `results/corrected/` with the configuration, plan and family outputs. Each family contains `workloads.jsonl`, `runs.csv` and `steps.csv`. Successful completion produces `manifest.json`.
+
+Use `--plan` to inspect the formal designs without running them. Use `--family` to restrict a campaign. Formal execution requires `--execute`. The `--secondary` option applies previously selected parameters.
+
+```powershell
+& $py -B run_campaign.py --config configs/tuning_config.json --plan
+& $py -B run_campaign.py --config configs/evaluation_config.json --plan
+& $py -B run_campaign.py --config configs/evaluation_config.json --secondary results/corrected/phase5_20261221_225353_457/selection/selected.json --plan
+```
+
+The campaigns comprise 1,500 tuning runs, 2,100 primary runs and 240 secondary runs. The 3,840 simulations span 384,000 measured steps. Repeated workloads across methods and families do not count as independent networks.
+
+## Main results
+
+E02 uses a fixed graph of ten routers and 15 links. The headline comparison doubles the eight flows' base rates and applies uniform fluctuations of up to ±30%. Each rule receives the same ten traffic histories, with 100 measured steps per run. Values below are means across those ten runs.
+
+| Method | Estimated delay (ms) | Congested link-time | Overloaded link-time | Excess (Mbps) | Changes per run |
+|---|---:|---:|---:|---:|---:|
+| A | 131.99 | 13.69% | 8.59% | 31.04 | 0 |
+| B | 304.58 | 27.07% | 19.87% | 93.65 | 735.4 |
+| C1 | 169.38 | 17.19% | 10.89% | 50.79 | 409.9 |
+| C2 | 58.94 | 10.95% | 3.79% | 6.67 | 87.1 |
+
+Congestion counts link observations strictly above 80% utilization and overload counts those above 100%. Excess adds the demand above capacity across links, then averages over time. Changes count applied path switches.
+
+C2 reduced estimated delay by 55.34% against A, 80.65% against B and 65.20% against C1. The paired difference against A was 73.05 ms with a descriptive 95% interval of 36.58 to 109.51 ms. The congestion difference against A had an interval spanning zero.
+
+### Ablation and tuning
+
+Adding projection to S or sequential updates to P lowered mean delay in all six E03 conditions. W also beat fixed C2 on delay in all six, averaging 37.00 ms at the headline condition. It reversed immediately more often than C2 (20.5 versus 2.0 times per run). W also changes tie handling. The strongest evidence supports projected loads and sequential updates. Smoothing and hysteresis have conditional benefits.
+
+The tuning grid compared 25 settings each for C1 and C2 across 30 workloads separate from evaluation. The selected C2 used α = 1 and h = 0.20, disabling temporal averaging. It reached 34.17 ms at the headline condition and improved delay in eight of twelve held-out comparisons.
+
+[Study tables](results/corrected/phase5_20261221_225353_457/analysis.md) · [Figure index](results/corrected/phase5_20261221_225353_457/figures/index.json) · [Reading the results](docs/RESULTS_GUIDE.md)
+
+## Reproducing the study
+
+```powershell
+& $py -B tools/study.py representative
+if ($LASTEXITCODE -ne 0) { throw 'E09 digest mismatch or execution failure' }
+& $py -B tools/study.py saved --replay
+if ($LASTEXITCODE -ne 0) { throw 'Full reproduction failed' }
+```
+
+The first command checks a new formal E09 run. The second regenerates workloads from seeds, checks them against the saved evidence, replays all three campaigns and rebuilds statistics and figures. Inspect `run.json` and `byte_differences` in the printed output directory. Timings and graphics can vary by machine. For analysis alone use `tools/study.py saved` with the same Python interpreter. For a new independent study including tuning, follow the [full reproduction procedure](docs/REPRODUCIBILITY.md).
+
+Keep the supplied data, campaign names and original line endings intact. For a hash failure, compare the affected file with a clean copy. Preserve the original manifests. If a run fails, use a fresh output directory for the retry.
+
+## Project map
+
+| Location | Responsibility |
+|---|---|
+| `topology.py`, `traffic.py`, `routing.py` | Graphs, demand histories, routes and link loads |
+| `simulate.py`, `metrics.py`, `hotspot_metrics.py` | Route updates, measured outcomes and surge response |
+| `campaign_plan.py`, `run_campaign.py`, [configs](configs/) | Scenario validation, seed pairing and campaign execution |
+| `research_data.py`, `select_parameters.py` | Evidence integrity and parameter selection |
+| `analyze_campaign.py`, `plot_campaign.py`, `summarize_study.py` | Tables, figures and study summary |
+| `verify_campaign.py`, `check_statistics.py`, [study driver](tools/study.py) | Replay, numerical checks and reproduction |
+| [Tests](tests/), [live demo](presentation/demo/live_demo.py) | Regression tests and verified demonstrations |
+| `results/corrected/` | Raw campaigns, frozen selections, tables and figures |
+
+The 12 CSV and PNG files directly under `results/` preserve milestone evidence used by the tests. The earlier scripts, including `test_graph.py`, remain at their original paths because the manifests verify their bytes. Use `run_campaign.py` for formal experiments.
+
+## Limitations
+
+This centralized model uses offered flow rates and a bounded delay estimate. It does not measure real packet latency, packet loss, delivered throughput or distributed OSPF convergence. At 3× demand and ±30% noise, fixed C2 overloaded 20.59% of link-time versus 19.22% for A. Static routing is competitive at low demand. Only three generated graphs per size were evaluated.
+
+OpenAI Codex assisted with implementation, experiment execution, verification, analysis, figures, documentation and drafting.

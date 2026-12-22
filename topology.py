@@ -17,7 +17,16 @@ def build_topology():
         G.add_edge(u, v, capacity=cap, delay=delay)
     return G
 
-
+def build_large_topology(n=20, seed=7):
+    """A larger 20-router network (random but repeatable) for robustness tests.
+    Same link types as the small network: 50 or 100 Mbps, 2 to 4 ms delay."""
+    import random
+    rng = random.Random(seed)
+    base = nx.connected_watts_strogatz_graph(n, 4, 0.3, seed=seed)
+    G = nx.Graph()
+    for u, v in base.edges():
+        G.add_edge(u, v, capacity=rng.choice([50, 100]), delay=rng.randint(2, 4))
+    return G
 if __name__ == "__main__":
     G = build_topology()
     print("Routers:", G.number_of_nodes(), " Links:", G.number_of_edges())

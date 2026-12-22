@@ -1,5 +1,7 @@
-import os
 import csv
+from experiment_output import configure_output
+
+output, show = configure_output("static_baseline.csv", "static_baseline.png")
 import matplotlib.pyplot as plt
 from topology import build_topology
 from traffic import generate_demands
@@ -27,8 +29,7 @@ def average(scale, key):
     return sum(values) / len(values)
 
 # Save the numbers to a CSV file
-os.makedirs("results", exist_ok=True)
-with open("results/static_baseline.csv", "w", newline="") as f:
+with (output / "static_baseline.csv").open("x", newline="") as f:
     writer = csv.writer(f)
     writer.writerow(["scale", "avg_delay_ms", "max_util_percent", "congested_links"])
     for s in SCALES:
@@ -56,6 +57,9 @@ ax[1].set_title("Max utilization vs load (static Dijkstra)")
 ax[1].grid(True)
 
 plt.tight_layout()
-plt.savefig("results/static_baseline.png", dpi=150)
-print("Saved results/static_baseline.csv and results/static_baseline.png")
-plt.show()
+with (output / "static_baseline.png").open("xb") as figure:
+    plt.savefig(figure, format="png", dpi=150)
+print(f"Saved static_baseline.csv and static_baseline.png in {output}")
+if show:
+    plt.show()
+plt.close()

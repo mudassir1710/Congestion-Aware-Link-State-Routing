@@ -1,0 +1,5 @@
+method,delay_during_hotspot_ms,peak_delay_ms,route_changes_per_step
+static,117.8,148.1,0.0
+naive,237.0,298.2,5.6
+smooth,165.6,207.0,1.56
+whatif,70.6,128.6,0.13
